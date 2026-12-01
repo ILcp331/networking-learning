@@ -1,63 +1,57 @@
 import socket
 import atexit
 
-from config import PORT, FORMAT, HEADER_SIZE, DISCONNECT_SIGNAL
+from config import PORT, FORMAT, HEADER_SIZE, PADDING_CHAR, DISCONNECT_SIGNAL
 
 
-SERVER_IP = input('[System] Enter server address:\n>>> ')
-ADDR = (SERVER_IP, PORT)
+class Client:
+    def __init__(self, server_address: tuple[str, int]):
+        self.server_addr = server_address
 
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.connect(self.server_addr)
 
-def send(message: str):
-    msg = message.encode(FORMAT)
-    msg_length = len(msg)
-    msg_length_send = str(msg_length).encode(FORMAT)
+        print(f'\n[System] Successfully connected to {self.server_addr[0]}:{self.server_addr[1]}.')
+        print(f'[System] Device name: {socket.gethostname()}')
+        print(f'[System] Connected as: {self.sock.getsockname()}')
+        print('Submit a blank message or "!q" to disconnect.')
 
-    if len(msg_length_send) > HEADER_SIZE:
-        raise ValueError(f'Message too long!')
+        self.mainloop()
+        self.disconnect()
 
-    msg_length_send += b'\0' * (HEADER_SIZE - len(msg_length_send))
+    def send_message(self, message: str):
+        msg = message.encode(FORMAT)
+        msg_length = len(msg)
+        msg_length_send = str(msg_length).encode(FORMAT)
 
-    client.send(msg_length_send)
-    client.send(msg)
+        if len(msg_length_send) > HEADER_SIZE:
+            raise ValueError(f'Message too long!')
 
+        msg_length_send += PADDING_CHAR.encode() * (HEADER_SIZE - len(msg_length_send))
 
-def disconnect():
-    print(f'\n[System] Disconnecting...')
-    send(DISCONNECT_SIGNAL)
+        self.sock.send(msg_length_send)
+        self.sock.send(msg)
 
-    client.shutdown(socket.SHUT_WR)
-    client.close()
+    def disconnect(self):
+        print(f'\n[System] Disconnecting...')
+        self.send_message(DISCONNECT_SIGNAL)
 
-    print(f'[System] Disconnected from {ADDR[0]}:{ADDR[1]}.')
+        self.sock.shutdown(socket.SHUT_WR)
+        self.sock.close()
 
+        print(f'[System] Disconnected from {self.server_addr[0]}:{self.server_addr[1]}.')
 
-def cleanup():
-    print('Cleaning up...')
-    disconnect()
+    def mainloop(self):
+        while True:
+            print('\nEnter your message:')
+            message = input('>>> ')
 
+            if not message or message == DISCONNECT_SIGNAL:
+                break
 
-atexit.register(cleanup)
+            self.send_message(message)
 
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect(ADDR)
+if __name__ == "__main__":
+    server_ip = input('[System] Enter server address:\n>>> ')
 
-print(f'\n[System] Successfully connected to {ADDR[0]}:{ADDR[1]}.')
-print(f'[System] Device name: {socket.gethostname()}')
-print(f'[System] Connected as: {client.getsockname()}')
-print('Submit a blank message or "!q" to disconnect.')
-
-while True:
-    print('\nEnter your message:')
-    message = input('>>> ')
-
-    if not message:
-        break
-
-    if message == DISCONNECT_SIGNAL:
-        break
-
-    send(message)
-
-disconnect()
-atexit.unregister(cleanup)
+    client = Client((server_ip, PORT))
