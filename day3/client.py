@@ -16,8 +16,9 @@ class Client:
         print(f'[System] Connected as: {self.sock.getsockname()}')
         print('Submit a blank message or "!q" to disconnect.')
 
+        atexit.register(self.disconnect)
+
         self.mainloop()
-        self.disconnect()
 
     def send_message(self, message: str):
         msg = message.encode(FORMAT)
