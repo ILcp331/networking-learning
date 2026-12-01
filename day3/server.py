@@ -1,5 +1,6 @@
 import socket
 import threading
+import atexit
 
 from config import PORT, FORMAT, HEADER_SIZE, PADDING_CHAR, DISCONNECT_SIGNAL
 
@@ -11,6 +12,8 @@ class Server:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.sock.bind(self.addr)
+
+        atexit.register(self.close)
 
         self.start()
 
@@ -25,6 +28,14 @@ class Server:
             thread.start()
 
             print(f'[System] Active connections: {threading.active_count() - 1}')
+
+    def close(self):
+        print('[System] Closing server...')
+
+        self.sock.shutdown(socket.SHUT_RDWR)
+        self.sock.close()
+
+        print('[System] Server socket closed successfully.')
 
     def handle_client(self, conn: socket.socket, addr: socket._RetAddress):
         print(f'[System] New connection from {addr}')
