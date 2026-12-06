@@ -42,15 +42,27 @@ class Server:
 
         connected = True
         while connected:
-            msg_length = conn.recv(HEADER_SIZE).decode(FORMAT)
+            print()
+
+            ### Reading header contents ###
+            msg_length = conn.recv(HEADER_SIZE)
+            print(f'(length) Received: 0x {msg_length.hex(' ')}')
+
+            # Decoding message length
+            msg_length = msg_length.decode(FORMAT)
             msg_length = msg_length.replace(PADDING_CHAR, '')
 
             if not msg_length:
-                continue
+                continue  # FIXME: Why is this here again?
 
             msg_length = int(msg_length)
+            print(f'(length) Decoded: {msg_length} bytes')
 
-            msg = conn.recv(msg_length).decode(FORMAT)
+            # ### Reading message ###
+            msg = conn.recv(msg_length)
+            print(f'(message) Received: 0x {msg.hex(' ')}')
+            msg = msg.decode(FORMAT)
+            print(f'(message) Decoded: "{msg}"')
 
             if msg == DISCONNECT_SIGNAL:
                 connected = False
