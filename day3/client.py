@@ -14,7 +14,7 @@ class Client:
         print(f'\n[System] Successfully connected to {self.server_addr[0]}:{self.server_addr[1]}.')
         print(f'[System] Device name: {socket.gethostname()}')
         print(f'[System] Connected as: {self.sock.getsockname()}')
-        print('Submit a blank message or "!q" to disconnect.')
+        print(f'Submit a blank message or "{DISCONNECT_SIGNAL}" to disconnect.')
 
         atexit.register(self.disconnect)
 
@@ -51,6 +51,7 @@ class Client:
                 break
 
             self.send_message(message)
+
 
 if __name__ == "__main__":
     server_ip = input('[System] Enter server address:\n>>> ')

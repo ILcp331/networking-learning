@@ -27,8 +27,6 @@ class Server:
             thread = threading.Thread(target=self.handle_client, args=(conn, addr))
             thread.start()
 
-            print(f'[System] Active connections: {threading.active_count() - 1}')
-
     def close(self):
         print('[System] Closing server...')
 
@@ -39,6 +37,7 @@ class Server:
 
     def handle_client(self, conn: socket.socket, addr: socket._RetAddress):
         print(f'[System] New connection from {addr}')
+        print(f'[System] Active connections: {threading.active_count() - 1}')
 
         connected = True
         while connected:
@@ -58,7 +57,7 @@ class Server:
             msg_length = int(msg_length)
             print(f'(length) Decoded: {msg_length} bytes')
 
-            # ### Reading message ###
+            ### Reading message ###
             msg = conn.recv(msg_length)
             print(f'(message) Received: 0x {msg.hex(' ')}')
             msg = msg.decode(FORMAT)
@@ -68,6 +67,7 @@ class Server:
                 connected = False
                 print(f'[{addr}] disconnected.')
                 print(f'[System] Active connections: {threading.active_count() - 2}')
+                print()
 
                 break
 
