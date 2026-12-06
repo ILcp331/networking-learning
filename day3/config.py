@@ -5,3 +5,4 @@ HEADER_SIZE = 16
 PADDING_CHAR = '\0'
 
 DISCONNECT_SIGNAL = '<disconnect>'
+TERMINATE_SIGNAL = '<stop>'

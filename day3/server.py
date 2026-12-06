@@ -2,7 +2,7 @@ import socket
 import threading
 import atexit
 
-from config import PORT, FORMAT, HEADER_SIZE, PADDING_CHAR, DISCONNECT_SIGNAL
+from config import PORT, FORMAT, HEADER_SIZE, PADDING_CHAR, DISCONNECT_SIGNAL, TERMINATE_SIGNAL
 
 
 class Server:
@@ -30,8 +30,8 @@ class Server:
     def close(self):
         print('[System] Closing server...')
 
-        self.sock.shutdown(socket.SHUT_RDWR)
         self.sock.close()
+        atexit.unregister(self.close)
 
         print('[System] Server socket closed successfully.')
 
@@ -39,8 +39,7 @@ class Server:
         print(f'[System] New connection from {addr}')
         print(f'[System] Active connections: {threading.active_count() - 1}')
 
-        connected = True
-        while connected:
+        while True:
             print()
 
             ### Reading header contents ###
@@ -64,16 +63,17 @@ class Server:
             print(f'(message) Decoded: "{msg}"')
 
             if msg == DISCONNECT_SIGNAL:
-                connected = False
                 print(f'[{addr}] disconnected.')
                 print(f'[System] Active connections: {threading.active_count() - 2}')
                 print()
+                conn.close()
+                break
 
+            if msg == TERMINATE_SIGNAL:
+                self.close()
                 break
 
             print(f'[{addr}]: {msg}')
-
-        conn.close()
 
 
 def get_local_ip():
