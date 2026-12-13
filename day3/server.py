@@ -35,6 +35,25 @@ class Server:
             )
             thread.start()
 
+    def recvall(self, client: socket.socket, length_bytes: int) -> str:
+        received_bytes = b''
+        chunk_count = 0
+
+        while len(received_bytes) < length_bytes:
+            chunk_count += 1
+
+            chunk = client.recv(length_bytes - len(received_bytes))
+            if not chunk:
+                print('Peer closed unexpectedly, returning partial message. '
+                      f'(only got {len(received_bytes)}/{length_bytes} bytes)')
+                break
+
+            print(f'(msg chunk #{chunk_count}) Received: 0x {chunk.hex(' ')}')
+            received_bytes += chunk
+
+        print(f'Transmission complete after {chunk_count} chunk(s).')
+        return received_bytes.decode(FORMAT)
+
     def handle_client(self, client: socket.socket, addr: tuple):
         while True:
             print()
@@ -43,7 +62,7 @@ class Server:
             msg_length_bytes = client.recv(HEADER_SIZE)
             if not msg_length_bytes:
                 # socket.recv returns zero bytes after the peer closes (FIN)
-                print(f'[Server] {addr} closed, terminating.')
+                print(f'[Server] {addr} closed unexpectedly, terminating.')
                 return
 
             print(f'(length) Received: 0x {msg_length_bytes.hex(' ')}')
@@ -52,11 +71,7 @@ class Server:
             print(f'(length) Decoded: {msg_length} bytes')
 
             # Reading body
-            msg_bytes = client.recv(msg_length)
-            print(f'(message) Received: 0x {msg_bytes.hex(' ')}')
-
-            msg = msg_bytes.decode(FORMAT)
-            print(f'(message) Decoded: "{msg}"')
+            msg = self.recvall(client, msg_length)
 
             if msg == DISCONNECT_SIGNAL:
                 self.clients.remove(client)

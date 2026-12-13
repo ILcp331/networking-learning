@@ -46,7 +46,7 @@ class Client:
         print(f'(length) Sending: 0x {msg_length_bytes.hex(' ')}')
         self.sock.send(msg_length_bytes)
         print(f'(message) Sending: 0x {msg_bytes.hex(' ')}')
-        self.sock.send(msg_bytes)
+        self.sock.sendall(msg_bytes)
 
     def disconnect(self):
         print('\n[System] Disconnecting...')
