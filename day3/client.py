@@ -13,6 +13,16 @@ class Client:
         print(f'\n[System] Successfully connected to {self.address[0]}:{self.address[1]}.')
         print(f'[System] Device name: {socket.gethostname()}')
         print(f'[System] Connected as: {self.sock.getsockname()}')
+
+        try:
+            self.main()
+
+        except KeyboardInterrupt:
+            print('\n[System] Keyboard interrupt!')
+
+        self.disconnect()
+
+    def main(self):
         print(f'Submit a blank message or "{DISCONNECT_SIGNAL}" to disconnect.')
 
         while True:
@@ -20,14 +30,12 @@ class Client:
             message = input('>>> ').strip()
 
             if not message:
-                break
+                return
 
             if message == DISCONNECT_SIGNAL:
-                break
+                return
 
             self.send_str(message)
-
-        self.disconnect()
 
     def send_str(self, message: str):
         msg_bytes = message.encode(FORMAT)
@@ -41,7 +49,7 @@ class Client:
         self.sock.send(msg_bytes)
 
     def disconnect(self):
-        print('[System] Disconnecting...')
+        print('\n[System] Disconnecting...')
         self.send_str(DISCONNECT_SIGNAL)
 
         # self.sock.shutdown(socket.SHUT_WR)

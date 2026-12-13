@@ -18,6 +18,9 @@ class Server:
         self.sock.listen()
         print(f'[System] Server started on {self.address[0]}:{self.address[1]}')
 
+        self.main()
+
+    def main(self):
         while True:
             client, addr = self.sock.accept()
             self.clients.append(client)
@@ -38,6 +41,11 @@ class Server:
 
             # Reading header
             msg_length_bytes = client.recv(HEADER_SIZE)
+            if not msg_length_bytes:
+                # socket.recv returns zero bytes after the peer closes (FIN)
+                print(f'[Server] {addr} closed, terminating.')
+                return
+
             print(f'(length) Received: 0x {msg_length_bytes.hex(' ')}')
 
             msg_length = int.from_bytes(msg_length_bytes, ENDIANNESS)
