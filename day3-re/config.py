@@ -1,0 +1,8 @@
+PORT = 38996
+
+FORMAT = 'utf-8'
+ENDIANNESS = 'big'
+HEADER_SIZE = 4
+
+DISCONNECT_SIGNAL = '<disconnect>'
+TERMINATE_SIGNAL = '<stop>'
