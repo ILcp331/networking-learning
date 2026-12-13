@@ -1,79 +1,68 @@
 import socket
 import threading
-import atexit
 
-from config import PORT, FORMAT, HEADER_SIZE, PADDING_CHAR, DISCONNECT_SIGNAL, TERMINATE_SIGNAL
+from config import PORT, HEADER_SIZE, ENDIANNESS, FORMAT, DISCONNECT_SIGNAL
 
 
 class Server:
-    def __init__(self, address: tuple[str, int]):
-        self.addr = address
+    def __init__(self):
+        self.address = (get_local_ip(), PORT)
 
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.bind(self.addr)
+        self.sock.bind(self.address)
 
-        atexit.register(self.close)
+        self.clients = []
 
-        self.start()
-
-    def start(self):
+    def listen(self):
         self.sock.listen()
-
-        print(f'[System] Server started on {self.addr[0]}:{self.addr[1]}')
+        print(f'[System] Server started on {self.address[0]}:{self.address[1]}')
 
         while True:
-            conn, addr = self.sock.accept()
-            thread = threading.Thread(target=self.handle_client, args=(conn, addr))
+            client, addr = self.sock.accept()
+            self.clients.append(client)
+
+            print(f'[System] New connection from {addr}')
+            print(f'[System] Active connections: {len(self.clients)}')
+
+            thread = threading.Thread(
+                target=self.handle_client,
+                args=(client, addr),
+                name=f'{addr}'
+            )
             thread.start()
 
-    def close(self):
-        print('[System] Closing server...')
-
-        self.sock.close()
-        atexit.unregister(self.close)
-
-        print('[System] Server socket closed successfully.')
-
-    def handle_client(self, conn: socket.socket, addr: socket._RetAddress):
-        print(f'[System] New connection from {addr}')
-        print(f'[System] Active connections: {threading.active_count() - 1}')
-
+    def handle_client(self, client: socket.socket, addr: tuple):
         while True:
             print()
 
-            ### Reading header contents ###
-            msg_length = conn.recv(HEADER_SIZE)
-            print(f'(length) Received: 0x {msg_length.hex(' ')}')
+            # Reading header
+            msg_length_bytes = client.recv(HEADER_SIZE)
+            print(f'(length) Received: 0x {msg_length_bytes.hex(' ')}')
 
-            # Decoding message length
-            msg_length = msg_length.decode(FORMAT)
-            msg_length = msg_length.replace(PADDING_CHAR, '')
-
-            if not msg_length:
-                continue  # FIXME: Why is this here again?
-
-            msg_length = int(msg_length)
+            msg_length = int.from_bytes(msg_length_bytes, ENDIANNESS)
             print(f'(length) Decoded: {msg_length} bytes')
 
-            ### Reading message ###
-            msg = conn.recv(msg_length)
-            print(f'(message) Received: 0x {msg.hex(' ')}')
-            msg = msg.decode(FORMAT)
+            # Reading body
+            msg_bytes = client.recv(msg_length)
+            print(f'(message) Received: 0x {msg_bytes.hex(' ')}')
+
+            msg = msg_bytes.decode(FORMAT)
             print(f'(message) Decoded: "{msg}"')
 
             if msg == DISCONNECT_SIGNAL:
-                print(f'[{addr}] disconnected.')
-                print(f'[System] Active connections: {threading.active_count() - 2}')
-                print()
-                conn.close()
-                break
+                self.clients.remove(client)
+                client.close()
 
-            if msg == TERMINATE_SIGNAL:
-                self.close()
-                break
+                print(f'[{addr}] disconnected.')
+                print(f'[System] Active connections: {len(self.clients)}')
+                print()
+                return
 
             print(f'[{addr}]: {msg}')
+
+    def close(self):
+        pass
 
 
 def get_local_ip():
@@ -89,4 +78,5 @@ def get_local_ip():
 
 
 if __name__ == "__main__":
-    server = Server((get_local_ip(), PORT))
+    server = Server()
+    server.listen()
