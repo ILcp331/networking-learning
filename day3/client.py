@@ -52,7 +52,6 @@ class Client:
         print('\n[System] Disconnecting...')
         self.send_str(DISCONNECT_SIGNAL)
 
-        # self.sock.shutdown(socket.SHUT_WR)
         self.sock.close()
 
         print(f'\n[System] Successfully disconnected from {self.address[0]}:{self.address[1]}.')
