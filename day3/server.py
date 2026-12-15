@@ -22,15 +22,15 @@ class Server:
 
     def main(self):
         while True:
-            client, addr = self.sock.accept()
-            self.clients.append(client)
+            csock, addr = self.sock.accept()
+            self.clients.append((csock, addr))
 
             print(f'[System] New connection from {addr}')
             print(f'[System] Active connections: {len(self.clients)}')
 
             thread = threading.Thread(
                 target=self.handle_client,
-                args=(client, addr),
+                args=(csock, addr),
                 name=f'{addr}'
             )
             thread.start()
