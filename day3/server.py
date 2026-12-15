@@ -1,7 +1,7 @@
 import socket
 import threading
 
-from config import PORT, HEADER_SIZE, ENDIANNESS, FORMAT, DISCONNECT_SIGNAL
+from config import PORT, HEADER_SIZE, ENDIANNESS, FORMAT, CLIENT_CMD_DISCONNECT
 
 
 class Server:
@@ -22,27 +22,27 @@ class Server:
 
     def main(self):
         while True:
-            csock, addr = self.sock.accept()
-            self.clients.append((csock, addr))
+            client_sock, addr = self.sock.accept()
+            self.clients.append((client_sock, addr))
 
             print(f'[System] New connection from {addr}')
             print(f'[System] Active connections: {len(self.clients)}')
 
             thread = threading.Thread(
                 target=self.handle_client,
-                args=(csock, addr),
+                args=(client_sock, addr),
                 name=f'{addr}'
             )
             thread.start()
 
-    def recvall(self, client: socket.socket, length_bytes: int) -> str:
+    def recvall(self, client_sock: socket.socket, length_bytes: int) -> str:
         received_bytes = b''
         chunk_count = 0
 
         while len(received_bytes) < length_bytes:
             chunk_count += 1
 
-            chunk = client.recv(length_bytes - len(received_bytes))
+            chunk = client_sock.recv(length_bytes - len(received_bytes))
             if not chunk:
                 print('Peer closed unexpectedly, returning partial message. '
                       f'(only got {len(received_bytes)}/{length_bytes} bytes)')
@@ -54,12 +54,12 @@ class Server:
         print(f'Transmission complete after {chunk_count} chunk(s).')
         return received_bytes.decode(FORMAT)
 
-    def handle_client(self, client: socket.socket, addr: tuple):
+    def handle_client(self, client_sock: socket.socket, addr: tuple):
         while True:
             print()
 
             # Reading header
-            msg_length_bytes = client.recv(HEADER_SIZE)
+            msg_length_bytes = client_sock.recv(HEADER_SIZE)
             if not msg_length_bytes:
                 # socket.recv returns zero bytes after the peer closes (FIN)
                 print(f'[Server] {addr} closed unexpectedly, terminating.')
@@ -71,11 +71,11 @@ class Server:
             print(f'(length) Decoded: {msg_length} bytes')
 
             # Reading body
-            msg = self.recvall(client, msg_length)
+            msg = self.recvall(client_sock, msg_length)
 
-            if msg == DISCONNECT_SIGNAL:
-                self.clients.remove(client)
-                client.close()
+            if msg == CLIENT_CMD_DISCONNECT:
+                self.clients.remove((client_sock, addr))
+                client_sock.close()
 
                 print(f'[{addr}] disconnected.')
                 print(f'[System] Active connections: {len(self.clients)}')

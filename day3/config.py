@@ -4,5 +4,5 @@ FORMAT = 'utf-8'
 ENDIANNESS = 'big'
 HEADER_SIZE = 4
 
-DISCONNECT_SIGNAL = '<disconnect>'
-TERMINATE_SIGNAL = '<stop>'
+CLIENT_CMD_DISCONNECT = '/leave'
+CLIENT_CMD_STOP_SERVER = '/stop'

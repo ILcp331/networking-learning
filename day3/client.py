@@ -1,5 +1,5 @@
 import socket
-from config import PORT, FORMAT, ENDIANNESS, HEADER_SIZE, DISCONNECT_SIGNAL
+from config import PORT, FORMAT, ENDIANNESS, HEADER_SIZE, CLIENT_CMD_DISCONNECT
 
 
 class Client:
@@ -23,7 +23,7 @@ class Client:
         self.disconnect()
 
     def main(self):
-        print(f'Submit a blank message or "{DISCONNECT_SIGNAL}" to disconnect.')
+        print(f'Submit a blank message or "{CLIENT_CMD_DISCONNECT}" to disconnect.')
 
         while True:
             print('\nEnter your message')
@@ -32,7 +32,7 @@ class Client:
             if not message:
                 return
 
-            if message == DISCONNECT_SIGNAL:
+            if message == CLIENT_CMD_DISCONNECT:
                 return
 
             self.send_str(message)
@@ -50,7 +50,7 @@ class Client:
 
     def disconnect(self):
         print('\n[System] Disconnecting...')
-        self.send_str(DISCONNECT_SIGNAL)
+        self.send_str(CLIENT_CMD_DISCONNECT)
 
         self.sock.close()
 
