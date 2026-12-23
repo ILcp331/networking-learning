@@ -48,8 +48,8 @@ def send_message(sock: socket.socket, message: str) -> None:
 def recv_message(sock: socket.socket) -> str | None:
     # Reading header
     msg_length_bytes = sock.recv(HEADER_SIZE)
-    if not msg_length_bytes:
-        return  # FIN signal (sock.recv gives b'')
+    if not msg_length_bytes:  # FIN signal (sock.recv gives b'')
+        return
     print(f'(length) Received: 0x {msg_length_bytes.hex(' ')}')
 
     msg_length = int.from_bytes(msg_length_bytes, ENDIANNESS)
