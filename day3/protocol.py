@@ -1,8 +1,15 @@
 import socket
 
-from config import FORMAT, HEADER_SIZE, ENDIANNESS
+# CONSTANTS
+FORMAT = 'utf-8'
+ENDIANNESS = 'big'
+HEADER_SIZE = 4
+
+CLIENT_CMD_DISCONNECT = '/leave'
+CLIENT_CMD_STOP_SERVER = '/stop'
 
 
+# FUNCTIONS
 def recvall(sock: socket.socket, length_bytes: int) -> str:
     received_bytes = b''
     chunk_count = 0
@@ -24,6 +31,8 @@ def recvall(sock: socket.socket, length_bytes: int) -> str:
 
 
 def send_message(sock: socket.socket, message: str) -> None:
+    msg_bytes = message.encode(FORMAT)
+
     # Sending header
     msg_length = len(msg_bytes)
     msg_length_bytes = msg_length.to_bytes(HEADER_SIZE, ENDIANNESS)
@@ -32,8 +41,6 @@ def send_message(sock: socket.socket, message: str) -> None:
     sock.send(msg_length_bytes)
 
     # Sending body
-    msg_bytes = message.encode(FORMAT)
-
     print(f'(body) Sending: 0x {msg_bytes.hex(' ')}')
     sock.sendall(msg_bytes)
 

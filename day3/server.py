@@ -1,7 +1,8 @@
 import socket
 import threading
 
-from config import PORT, HEADER_SIZE, ENDIANNESS, FORMAT, CLIENT_CMD_DISCONNECT
+from config import PORT
+from protocol import CLIENT_CMD_DISCONNECT, recv_message
 
 
 class Server:
@@ -35,44 +36,17 @@ class Server:
             )
             thread.start()
 
-    def recvall(self, client_sock: socket.socket, length_bytes: int) -> str:
-        received_bytes = b''
-        chunk_count = 0
-
-        while len(received_bytes) < length_bytes:
-            chunk_count += 1
-
-            chunk = client_sock.recv(length_bytes - len(received_bytes))
-            if not chunk:
-                print('Peer closed unexpectedly, returning partial message. '
-                      f'(only got {len(received_bytes)}/{length_bytes} bytes)')
-                break
-
-            print(f'(msg chunk #{chunk_count}) Received: 0x {chunk.hex(' ')}')
-            received_bytes += chunk
-
-        print(f'Transmission complete after {chunk_count} chunk(s).')
-        return received_bytes.decode(FORMAT)
-
     def handle_client(self, client_sock: socket.socket, addr: tuple):
         while True:
             print()
 
-            # Reading header
-            msg_length_bytes = client_sock.recv(HEADER_SIZE)
-            if not msg_length_bytes:
-                # socket.recv returns zero bytes after the peer closes (FIN)
-                print(f'[Server] {addr} closed unexpectedly, terminating.')
+            # Retrieving message
+            msg = recv_message(client_sock)
+            if msg == None:
+                print(f'[System] {addr} closed unexpectedly, terminating.')
                 return
 
-            print(f'(length) Received: 0x {msg_length_bytes.hex(' ')}')
-
-            msg_length = int.from_bytes(msg_length_bytes, ENDIANNESS)
-            print(f'(length) Decoded: {msg_length} bytes')
-
-            # Reading body
-            msg = self.recvall(client_sock, msg_length)
-
+            # Processing message
             if msg == CLIENT_CMD_DISCONNECT:
                 self.clients.remove((client_sock, addr))
                 client_sock.close()

@@ -1,6 +1,7 @@
 import socket
 
-from config import PORT, FORMAT, ENDIANNESS, HEADER_SIZE, CLIENT_CMD_DISCONNECT
+from config import PORT
+from protocol import CLIENT_CMD_DISCONNECT, send_message
 
 
 class Client:
@@ -36,22 +37,11 @@ class Client:
             if message == CLIENT_CMD_DISCONNECT:
                 return
 
-            self.send_str(message)
-
-    def send_str(self, message: str):
-        msg_bytes = message.encode(FORMAT)
-
-        msg_length = len(msg_bytes)
-        msg_length_bytes = msg_length.to_bytes(HEADER_SIZE, ENDIANNESS)
-
-        print(f'(length) Sending: 0x {msg_length_bytes.hex(' ')}')
-        self.sock.send(msg_length_bytes)
-        print(f'(message) Sending: 0x {msg_bytes.hex(' ')}')
-        self.sock.sendall(msg_bytes)
+            send_message(self.sock, message)
 
     def disconnect(self):
         print('\n[System] Disconnecting...')
-        self.send_str(CLIENT_CMD_DISCONNECT)
+        send_message(self.sock, CLIENT_CMD_DISCONNECT)
 
         self.sock.close()
 
