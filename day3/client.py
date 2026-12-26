@@ -1,13 +1,16 @@
 import socket
 
 from config import PORT
-from protocol import CLIENT_CMD_DISCONNECT, send_message
+from protocol import (send_message, recv_message, CLIENT_CMD_DISCONNECT,
+                      SERVER_SIG_OK, SERVER_SIG_CLOSED)
 
 
 class Client:
     def __init__(self, server_ip: str):
         self.address = (server_ip, PORT)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+
+        self.server_closed = False
 
     def connect(self):
         self.sock.connect(self.address)
@@ -18,16 +21,19 @@ class Client:
 
         try:
             self.main()
-
         except KeyboardInterrupt:
             print('\n[System] Keyboard interrupt!')
 
-        self.disconnect()
+        if not self.server_closed:
+            self.disconnect()
+
+        self.sock.close()
 
     def main(self):
         print(f'Submit a blank message or "{CLIENT_CMD_DISCONNECT}" to disconnect.')
 
         while True:
+            # Waiting for user to enter message
             print('\nEnter your message')
             message = input('>>> ').strip()
 
@@ -37,13 +43,23 @@ class Client:
             if message == CLIENT_CMD_DISCONNECT:
                 return
 
+            # Sending message
             send_message(self.sock, message)
+
+            # Processing server response
+            response = recv_message(self.sock)
+            if response == SERVER_SIG_OK:
+                print('[System] Message received by server.')
+                continue
+
+            if response == SERVER_SIG_CLOSED:
+                print('[System] Server has already closed!')
+                self.server_closed = True
+                return
 
     def disconnect(self):
         print('\n[System] Disconnecting...')
         send_message(self.sock, CLIENT_CMD_DISCONNECT)
-
-        self.sock.close()
 
         print(f'\n[System] Successfully disconnected from {self.address[0]}:{self.address[1]}.')
 

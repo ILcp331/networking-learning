@@ -2,7 +2,8 @@ import socket
 import threading
 
 from config import PORT
-from protocol import CLIENT_CMD_DISCONNECT, recv_message
+from protocol import (send_message, recv_message, CLIENT_CMD_DISCONNECT,
+                      SERVER_SIG_OK, SERVER_SIG_CLOSED)
 
 
 class Server:
@@ -14,12 +15,18 @@ class Server:
         self.sock.bind(self.address)
 
         self.clients = []
+        self.is_closed = False
 
     def listen(self):
         self.sock.listen()
         print(f'[System] Server started on {self.address[0]}:{self.address[1]}')
 
-        self.main()
+        try:
+            self.main()
+        except KeyboardInterrupt:
+            print('\n[System] Keyboard interrupt! Closing server...')
+
+        self.close()
 
     def main(self):
         while True:
@@ -46,20 +53,33 @@ class Server:
                 print(f'[System] {addr} closed unexpectedly, terminating.')
                 return
 
+            if self.is_closed:
+                send_message(client_sock, SERVER_SIG_CLOSED)
+                self.remove_client(client_sock, addr)
+                return
+
             # Processing message
             if msg == CLIENT_CMD_DISCONNECT:
-                self.clients.remove((client_sock, addr))
-                client_sock.close()
-
                 print(f'[{addr}] disconnected.')
-                print(f'[System] Active connections: {len(self.clients)}')
-                print()
+                self.remove_client(client_sock, addr)
                 return
 
             print(f'[{addr}]: {msg}')
 
+            # Sending response
+            send_message(client_sock, SERVER_SIG_OK)
+
+    def remove_client(self, client_sock: socket.socket, addr: tuple):
+        self.clients.remove((client_sock, addr))
+        client_sock.close()
+
+        print(f'[System] Active connections: {len(self.clients)}')
+        print()
+
     def close(self):
-        pass
+        self.is_closed = True
+        self.sock.close()
+        print('[System] Server socket closed. Waiting for remaining clients to disconnect...')
 
 
 def get_local_ip():

@@ -6,7 +6,9 @@ ENDIANNESS = 'big'
 HEADER_SIZE = 4
 
 CLIENT_CMD_DISCONNECT = '/leave'
-CLIENT_CMD_STOP_SERVER = '/stop'
+
+SERVER_SIG_OK = '<ok>'
+SERVER_SIG_CLOSED = '<closed>'
 
 
 # FUNCTIONS
