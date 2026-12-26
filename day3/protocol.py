@@ -13,6 +13,7 @@ SERVER_SIG_CLOSED = '<closed>'
 
 # FUNCTIONS
 def recvall(sock: socket.socket, length_bytes: int) -> str:
+    # Calls sock.recv until the whole message is received (given a known total message length)
     received_bytes = b''
     chunk_count = 0
 
@@ -35,28 +36,28 @@ def recvall(sock: socket.socket, length_bytes: int) -> str:
 def send_message(sock: socket.socket, message: str) -> None:
     msg_bytes = message.encode(FORMAT)
 
-    # Sending header
+    # SENDING HEADER
     msg_length = len(msg_bytes)
     msg_length_bytes = msg_length.to_bytes(HEADER_SIZE, ENDIANNESS)
 
     print(f'(head len) Sending: 0x {msg_length_bytes.hex(' ')}')
     sock.send(msg_length_bytes)
 
-    # Sending body
+    # SENDING BODY
     print(f'(body) Sending: 0x {msg_bytes.hex(' ')}')
     sock.sendall(msg_bytes)
 
 
 def recv_message(sock: socket.socket) -> str | None:
-    # Reading header
+    # READING HEADER
     msg_length_bytes = sock.recv(HEADER_SIZE)
-    if not msg_length_bytes:  # FIN signal (sock.recv gives b'')
+    if not msg_length_bytes:
         return
     print(f'(length) Received: 0x {msg_length_bytes.hex(' ')}')
 
     msg_length = int.from_bytes(msg_length_bytes, ENDIANNESS)
     print(f'(length) Decoded: {msg_length} bytes')
 
-    # Reading body
+    # RECEIVING BODY
     msg = recvall(sock, msg_length)
     return msg

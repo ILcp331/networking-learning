@@ -36,6 +36,7 @@ class Server:
             print(f'[System] New connection from {addr}')
             print(f'[System] Active connections: {len(self.clients)}')
 
+            # Dedicate a thread for each client as socket.recv() is blocking
             thread = threading.Thread(
                 target=self.handle_client,
                 args=(client_sock, addr),
@@ -44,21 +45,22 @@ class Server:
             thread.start()
 
     def handle_client(self, client_sock: socket.socket, addr: tuple):
+        # Runs on the separate client thread independent from the main loop
         while True:
             print()
 
-            # Retrieving message
+            # RECEIVING MESSAGE
             msg = recv_message(client_sock)
             if msg == None:
                 print(f'[System] {addr} closed unexpectedly, terminating.')
                 return
 
-            if self.is_closed:
+            if self.is_closed:  # Tell the client the server has closed and remove them
                 send_message(client_sock, SERVER_SIG_CLOSED)
                 self.remove_client(client_sock, addr)
                 return
 
-            # Processing message
+            # PROCESSING MESSAGE
             if msg == CLIENT_CMD_DISCONNECT:
                 print(f'[{addr}] disconnected.')
                 self.remove_client(client_sock, addr)
@@ -66,7 +68,7 @@ class Server:
 
             print(f'[{addr}]: {msg}')
 
-            # Sending response
+            # SENDING RESPONSE
             send_message(client_sock, SERVER_SIG_OK)
 
     def remove_client(self, client_sock: socket.socket, addr: tuple):
@@ -81,7 +83,10 @@ class Server:
         self.sock.close()
 
         print('[System] Server socket closed. Waiting for remaining clients to disconnect...')
-        while len(self.clients) > 0:
+
+        # Checking for thread count rather than client count here to ensure all threads are
+        # complete before printing closing message
+        while threading.active_count() > 1:
             pass
         print('[System] Server closed successfully.')
 

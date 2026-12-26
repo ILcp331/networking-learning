@@ -24,6 +24,7 @@ class Client:
         except KeyboardInterrupt:
             print('\n[System] Keyboard interrupt!')
 
+        # No need to disconnect if the server has closed since they already removed us
         if not self.server_closed:
             self.disconnect()
 
@@ -33,20 +34,20 @@ class Client:
         print(f'Submit a blank message or "{CLIENT_CMD_DISCONNECT}" to disconnect.')
 
         while True:
-            # Waiting for user to enter message
+            # GETTING MESSAGE
             print('\nEnter your message')
             message = input('>>> ').strip()
 
             if not message:
-                return
+                return  # Note that breaking from this loop would run self.disconnect
 
             if message == CLIENT_CMD_DISCONNECT:
                 return
 
-            # Sending message
+            # SENDING MESSAGE
             send_message(self.sock, message)
 
-            # Processing server response
+            # PROCESSING RESPONSE
             response = recv_message(self.sock)
             if response == SERVER_SIG_OK:
                 print('[System] Message received by server.')
