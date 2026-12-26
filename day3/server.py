@@ -79,7 +79,11 @@ class Server:
     def close(self):
         self.is_closed = True
         self.sock.close()
+
         print('[System] Server socket closed. Waiting for remaining clients to disconnect...')
+        while len(self.clients) > 0:
+            pass
+        print('[System] Server closed successfully.')
 
 
 def get_local_ip():
